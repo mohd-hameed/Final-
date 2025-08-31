@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe Glow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* CSS for the splash screen */
+    #splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: black;
+        z-index: 99999;
+        opacity: 1;
+        transition: opacity 1s ease-out;
+    }
+
+    #splash-screen.fade-out {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    :root {
+      /* Define glowing colors as CSS variables for easier management */
+      --glow-pink: #ff33ff;
+      --glow-blue: #00ccff;
+      --glow-yellow: #ffff33;
+      --glow-purple: #8000ff;
+      --glow-cyan: #00ffff;
+      --bg-dark-purple: #2b0057;
+      --bg-darker-purple: #170028;
+      --cell-bg: #1a0033;
+    }
+
+    Html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Dancing Script', cursive;
+      background: linear-gradient(to bottom right, var(--bg-dark-purple), var(--bg-darker-purple));
+      overflow: hidden;
+      color: white;
+      cursor: url('assets/cursor.png'), auto;
+      position: relative;
+    }
+
+    /* Apply calligraphy font to specific elements for consistency */
+    .title,
+    .decor,
+    .play-mode,
+    .button,
+    .pick-title,
+    .pick-icon,
+    .player-indicator,
+    .vs-text,
+    .turn-indicator,
+    .cell,
+    #result-message,
+    .grid-size {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Global Pulsating Background Glow */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 150vmax;
+      height: 150vmax;
+      background: radial-gradient(circle at center, rgba(0, 204, 255, 0.1) 0%, rgba(255, 51, 204, 0.1) 50%, transparent 70%);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      animation: backgroundPulse 15s infinite alternate ease-in-out;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    @keyframes backgroundPulse {
+      from { transform: translate(-50%, -50%) scale(0.8); opacity: 0.7; }
+      to { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+    }
+
+    .screen {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 1s ease, transform 0.8s ease-in-out;
+      pointer-events: none;
+      z-index: 0;
+      transform: translateY(20px);
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 10;
+      transform: translateY(0);
+    }
+
+    /* Specific z-index for screens */
+    #main-menu-screen.active { z-index: 12; }
+    #pick-side-screen.active { z-index: 13; }
+    #select-level-screen.active { z-index: 15; }
+    #game-board-screen.active { z-index: 14; }
+    #result-screen.active { z-index: 16; }
+
+    /* Updated Title with clamp for better responsiveness */
+    .title {
+      font-size: clamp(3rem, 10vw, 8em);
+      font-weight: bold;
+      color: var(--glow-pink);
+      text-shadow: 0 0 8px var(--glow-pink), 0 0 15px var(--glow-pink);
+      letter-spacing: 2px;
+      line-height: 1;
+      text-align: center;
+    }
+    
+    #main-menu-screen .title {
+        font-size: clamp(3rem, 15vw, 11.5em);
+    }
+
+    .decor {
+      font-size: clamp(1rem, 4vw, 2em);
+      margin-top: 15px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--glow-blue);
+      margin: 0 5px;
+      box-shadow: 0 0 10px var(--glow-blue), 0 0 20px var(--glow-blue);
+      animation: dotPulse 1.5s infinite alternate ease-in-out;
+    }
+
+    .dot:nth-child(even) {
+        animation-delay: 0.3s;
+    }
+
+    @keyframes dotPulse {
+        from { transform: scale(1); opacity: 0.8; }
+        to { transform: scale(1.15); opacity: 1; }
+    }
+
+    .cross {
+      display: inline-block;
+      font-size: 1.5em;
+      color: var(--glow-yellow);
+      text-shadow: 0 0 8px var(--glow-yellow), 0 0 15px var(--glow-yellow);
+      animation: crossFade 2s infinite alternate ease-in-out;
+    }
+
+    @keyframes crossFade {
+        from { opacity: 0.7; }
+        to { opacity: 1; }
+    }
+
+    .play-mode {
+      font-size: clamp(1.5rem, 5vw, 2.2em);
+      color: #ffd700;
+      margin: 30px 0;
+      font-weight: bold;
+      text-shadow: 0 0 8px #ffd700, 0 0 15px #ffd700;
+    }
+
+    .button {
+      width: clamp(200px, 50vw, 280px);
+      padding: clamp(14px, 4vw, 16px);
+      margin: 18px;
+      border-radius: 50px;
+      border: 3px solid;
+      font-size: clamp(1.1em, 4vw, 1.6em);
+      background: transparent;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease-in-out;
+      text-shadow: 0 0 10px white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      transform: skewX(-30deg);
+      transition: all 0.5s ease-in-out;
+    }
+
+    .button:hover::before {
+      left: 100%;
+    }
+
+    .button-ai {
+      border-color: var(--glow-purple);
+      box-shadow: 0 0 18px var(--glow-purple);
+    }
+
+    .button-ai:hover {
+      background-color: var(--glow-purple);
+      box-shadow: 0 0 25px var(--glow-purple);
+    }
+    .button-ai:active {
+        transform: scale(0.98);
+        box-shadow: 0 0 10px var(--glow-purple);
+    }
+
+    .button-friend {
+      border-color: #ff33cc;
+      box-shadow: 0 0 18px #ff33cc;
+    }
+
+    .button-friend:hover {
+      background-color: #ff33cc;
+      box-shadow: 0 0 25px #ff33cc;
+    }
+    .button-friend:active {
+        transform: scale(0.98);
+        box-shadow: 0 0 10px #ff33cc;
+    }
+
+    /* Pick Side Screen */
+    .pick-title {
+      font-size: clamp(2rem, 6vw, 3.5em);
+      color: #d2a4ff;
+      margin-bottom: 50px;
+      text-shadow: 0 0 12px #d2a4ff, 0 0 25px #d2a4ff;
+    }
+
+    .pick-icons {
+      display: flex;
+      justify-content: center;
+      gap: 70px;
+      margin-bottom: 50px;
+    }
+
+    .pick-icon {
+      width: clamp(80px, 20vw, 120px);
+      height: clamp(80px, 20vw, 120px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(4em, 12vw, 6em);
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+      border: 3px solid transparent;
+      position: relative;
+    }
+
+    /* Inner glow for pick icons */
+    .pick-icon::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: inset 0 0 0px;
+        transition: box-shadow 0.3s ease;
+        z-index: -1;
+    }
+
+    .pick-icon.circle::before {
+        box-shadow: inset 0 0 15px rgba(255, 0, 255, 0.5);
+    }
+
+    .pick-icon.crossx::before {
+        box-shadow: inset 0 0 15px rgba(255, 255, 51, 0.5);
+    }
+
+    .pick-icon:hover {
+      transform: scale(1.1);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .pick-icon.selected {
+      transform: scale(1.25);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .circle {
+      color: var(--glow-pink);
+      text-shadow: 0 0 25px var(--glow-pink), 0 0 50px var(--glow-pink);
+    }
+
+    .crossx {
+      color: var(--glow-yellow);
+      text-shadow: 0 0 25px var(--glow-yellow), 0 0 50px var(--glow-yellow);
+    }
+
+    .pick-icon.circle.selected {
+        box-shadow: 0 0 25px var(--glow-pink), 0 0 50px var(--glow-pink);
+    }
+
+    .pick-icon.crossx.selected {
+        box-shadow: 0 0 25px var(--glow-yellow), 0 0 50px var(--glow-yellow);
+    }
+
+    .button-continue {
+      border-color: var(--glow-pink);
+      box-shadow: 0 0 18px var(--glow-pink);
+      background-color: transparent;
+    }
+
+    .button-continue:hover {
+      background-color: rgba(255, 51, 255, 0.25);
+      box-shadow: 0 0 25px var(--glow-pink);
+    }
+    .button-continue:active {
+        transform: scale(0.98);
+        box-shadow: 0 0 10px var(--glow-pink);
+    }
+
+    /* Game Board Screen */
+    /* UPDATED: Use grid for a stable layout */
+    #game-board-screen {
+        display: grid;
+        grid-template-rows: auto 1fr auto; /* Top section, game board, bottom buttons */
+        align-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .player-score {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(20px, 8vw, 40px);
+      width: 100%;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+
+    .player-indicator {
+      width: clamp(60px, 15vw, 100px);
+      height: clamp(60px, 15vw, 100px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(2em, 8vw, 4em);
+      font-weight: bold;
+      border: 3px solid;
+      box-shadow: 0 0 15px;
+      transition: all 0.4s ease-in-out;
+      opacity: 0.4;
+      transform: scale(0.9);
+      position: relative;
+    }
+
+    /* Subtle internal pulse for active player */
+    .player-indicator.active-player::before {
+        content: '';
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 2px solid;
+        animation: activePulse 1.5s infinite ease-out;
+        opacity: 0;
+        z-index: -1;
+    }
+
+    #player-o-indicator.active-player::before { border-color: var(--glow-pink); }
+    #player-x-indicator.active-player::before { border-color: var(--glow-yellow); }
+
+    @keyframes activePulse {
+        0% { transform: scale(0.9); opacity: 0; }
+        50% { transform: scale(1.1); opacity: 0.5; }
+        100% { transform: scale(1.2); opacity: 0; }
+    }
+
+    .player-indicator.active-player {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    #player-o-indicator {
+      color: var(--glow-pink);
+      border-color: var(--glow-pink);
+      box-shadow: 0 0 18px var(--glow-pink);
+    }
+
+    #player-x-indicator {
+      color: var(--glow-yellow);
+      border-color: var(--glow-yellow);
+      box-shadow: 0 0 18px var(--glow-yellow);
+    }
+
+    .vs-text {
+      font-size: clamp(1.8em, 5vw, 2.5em);
+      font-weight: bold;
+      color: white;
+      text-shadow: 0 0 12px white, 0 0 20px white;
+    }
+
+    .turn-indicator {
+      font-size: clamp(1.8em, 5vw, 2.5em);
+      font-weight: bold;
+      color: var(--glow-blue);
+      text-shadow: 0 0 12px var(--glow-blue), 0 0 25px var(--glow-blue);
+      margin-bottom: 20px;
+      animation: turnIndicatorPulse 1.2s infinite alternate ease-in-out;
+    }
+
+    @keyframes turnIndicatorPulse {
+        from { transform: scale(1); opacity: 0.9; }
+        to { transform: scale(1.05); opacity: 1; }
+    }
+
+    /* MODIFIED: Adjust board size for better fit on all screens */
+    .game-board {
+      display: grid;
+      gap: 1.5vmin;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 2vmin;
+      border-radius: 10px;
+      box-shadow: 0 0 35px rgba(0, 255, 255, 0.8), 0 0 50px rgba(0, 255, 255, 0.4);
+      position: relative;
+      width: clamp(250px, 70vmin, 600px); /* Smaller size, capped at 600px */
+      height: auto;
+      aspect-ratio: 1 / 1;
+      margin: 20px auto; /* Center the board and add margin */
+    }
+
+    /* Optional: A subtle border animation for the board */
+    .game-board::before {
+        content: '';
+        position: absolute;
+        inset: -5px;
+        border-radius: 15px;
+        border: 2px solid transparent;
+        background: linear-gradient(45deg, var(--glow-cyan), var(--glow-pink)) border-box;
+        -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        animation: boardBorderGlow 3s infinite alternate ease-in-out;
+        pointer-events: none;
+    }
+
+    @keyframes boardBorderGlow {
+        from { transform: scale(1); opacity: 0.7; }
+        to { transform: scale(1.01); opacity: 1; }
+    }
+
+    .cell {
+      background: var(--cell-bg);
+      border: 2px solid var(--glow-cyan);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease, border-color 0.3s ease;
+      box-shadow: 0 0 12px var(--glow-cyan);
+      position: relative;
+      /* NEW CSS TO PREVENT GRID ALIGNMENT ISSUES */
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .cell:not(.occupied):hover {
+      background-color: #330066;
+      box-shadow: 0 0 25px var(--glow-cyan), 0 0 40px rgba(0, 255, 255, 0.5);
+      transform: scale(1.08);
+      border-color: white;
+    }
+
+    .cell.occupied {
+      cursor: default;
+    }
+
+    .cell.circle-placed {
+      color: var(--glow-pink);
+      text-shadow: 0 0 20px var(--glow-pink), 0 0 40px var(--glow-pink);
+      animation: cellPlaceAnimation 0.3s ease-out;
+    }
+
+    .cell.cross-placed {
+      color: var(--glow-yellow);
+      text-shadow: 0 0 20px var(--glow-yellow), 0 0 40px var(--glow-yellow);
+      animation: cellPlaceAnimation 0.3s ease-out;
+    }
+
+    @keyframes cellPlaceAnimation {
+        from {
+            transform: scale(0.3);
+            opacity: 0;
+            filter: blur(5px);
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+            filter: blur(0);
+        }
+    }
+
+    /* Winning Cells Highlight with Sparkle */
+    .cell.winning-cell {
+        animation: winningCellGlow 0.8s infinite alternate ease-in-out;
+        border-color: gold !important;
+        box-shadow: 0 0 30px gold, 0 0 60px gold !important;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Sparkle effect on winning cells */
+    .cell.winning-cell::after {
+        content: '';
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 0 8px white, 0 0 15px white;
+        animation: sparkle 1.5s infinite ease-out forwards;
+        opacity: 0;
+    }
+
+    .cell.winning-cell:nth-child(even)::after { animation-delay: 0.2s; }
+    .cell.winning-cell:nth-child(odd)::after { animation-delay: 0.5s; }
+
+    @keyframes sparkle {
+        0% { transform: translate(50%, 50%) scale(0); opacity: 0; }
+        20% { transform: translate(var(--sparkle-x, 20px), var(--sparkle-y, 20px)) scale(1); opacity: 1; }
+        100% { transform: translate(var(--sparkle-x, 80px), var(--sparkle-y, 80px)) scale(0.5); opacity: 0; }
+    }
+
+    /* Assign random sparkle positions (can be done with JS for more control) */
+    .cell:nth-child(1)::after { --sparkle-x: 10px; --sparkle-y: 10px; }
+    .cell:nth-child(2)::after { --sparkle-x: 50px; --sparkle-y: 50px; }
+    .cell:nth-child(3)::after { --sparkle-x: -20px; --sparkle-y: 70px; }
+    .cell:nth-child(4)::after { --sparkle-x: 70px; --sparkle-y: -10px; }
+    .cell:nth-child(5)::after { --sparkle-x: 30px; --sparkle-y: -50px; }
+    .cell:nth-child(6)::after { --sparkle-x: -40px; --sparkle-y: 30px; }
+    .cell:nth-child(7)::after { --sparkle-x: 0px; --sparkle-y: 60px; }
+    .cell:nth-child(8)::after { --sparkle-x: 60px; --sparkle-y: 0px; }
+    .cell:nth-child(9)::after { --sparkle-x: -10px; --sparkle-y: -10px; }
+
+    @keyframes winningCellGlow {
+        from {
+            transform: scale(1);
+            background-color: var(--cell-bg);
+        }
+        to {
+            transform: scale(1.05);
+            background-color: rgba(128, 0, 255, 0.4);
+        }
+    }
+
+    /* UPDATED: Adjust spacing for buttons */
+    .game-buttons, .result-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: 100%;
+      align-items: center;
+      margin: 20px 0;
+    }
+
+    .button-game {
+      width: clamp(200px, 40vw, 240px);
+      padding: clamp(12px, 3vw, 14px);
+      border-radius: 50px;
+      border: 3px solid;
+      font-size: clamp(1em, 3vw, 1.2em);
+      background: transparent;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease-in-out;
+      text-shadow: 0 0 8px white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .button-game::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        transform: skewX(-30deg);
+        transition: all 0.5s ease-in-out;
+    }
+
+    .button-game:hover::before {
+        left: 100%;
+    }
+
+    .button-play-again {
+      border-color: var(--glow-pink);
+      box-shadow: 0 0 15px var(--glow-pink);
+    }
+
+    .button-play-again:hover {
+      background-color: var(--glow-pink);
+    }
+    .button-play-again:active {
+        transform: scale(0.98);
+        box-shadow: 0 0 8px var(--glow-pink);
+    }
+
+    /* Result Screen */
+    #result-screen {
+        background: rgba(0, 0, 0, 0.85);
+        color: white;
+        font-size: clamp(1.8em, 5vw, 3em);
+        font-weight: bold;
+        text-shadow: 0 0 20px var(--glow-cyan), 0 0 40px var(--glow-cyan);
+        backdrop-filter: blur(5px);
+    }
+
+    #result-message {
+        margin-bottom: 35px;
+        animation: pulseResult 1s ease-in-out infinite alternate;
+        position: relative;
+    }
+
+    /* Optional: Small icon next to result message */
+    #result-message::before {
+        content: '✨';
+        display: inline-block;
+        margin-right: 15px;
+        font-size: 0.8em;
+        animation: iconBounce 0.8s infinite alternate ease-in-out;
+    }
+
+    @keyframes iconBounce {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(-5px); }
+    }
+
+    @keyframes pulseResult {
+        from { transform: scale(0.95); opacity: 0.9; }
+        to { transform: scale(1.05); opacity: 1; }
+    }
+
+    .result-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    /* Sound Toggle Button Styles */
+    /* Moved outside .screen context to be always visible */
+    .sound-toggle-button {
+      position: fixed;
+      top: 25px;
+      right: 25px;
+      width: clamp(40px, 8vw, 60px);
+      height: clamp(40px, 8vw, 60px);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid var(--glow-blue);
+      box-shadow: 0 0 15px var(--glow-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease-in-out;
+      z-index: 20;
+    }
+
+    .sound-toggle-button:hover {
+      background: rgba(0, 204, 255, 0.3);
+      box-shadow: 0 0 25px var(--glow-blue), 0 0 40px rgba(0, 204, 255, 0.5);
+    }
+    .sound-toggle-button:active {
+        transform: scale(0.9);
+    }
+
+    .sound-toggle-button img {
+      width: 65%;
+      height: 65%;
+      filter: drop-shadow(0 0 8px white) drop-shadow(0 0 15px white);
+    }
+
+    /* Back Button Styles */
+    /* Moved outside .screen context to be always visible */
+    .back-button {
+      position: fixed;
+      top: 25px;
+      left: 25px;
+      width: clamp(40px, 8vw, 60px);
+      height: clamp(40px, 8vw, 60px);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #ff33cc;
+      box-shadow: 0 0 15px #ff33cc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease-in-out;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease-in-out;
+    }
+
+    .back-button.active-button {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .back-button:hover {
+      background: rgba(255, 51, 204, 0.3);
+      box-shadow: 0 0 25px #ff33cc, 0 0 40px rgba(255, 51, 204, 0.5);
+    }
+    .back-button:active {
+        transform: scale(0.9);
+    }
+
+    .back-button img {
+      width: 65%;
+      height: 65%;
+      filter: drop-shadow(0 0 8px white) drop-shadow(0 0 15px white);
+    }
+
+    /* NEW CSS FOR LEVEL SELECTION */
+    #select-level-screen.active { z-index: 15; }
+
+    .level-selection {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 30px;
+      gap: clamp(10px, 5vw, 30px);
+      width: 100%;
+      max-width: 800px;
+    }
+
+    .level-options-container {
+        width: clamp(200px, 45vw, 300px);
+        overflow: hidden;
+    }
+
+    .level-options {
+        display: flex;
+        transition: transform 0.5s ease-in-out;
+    }
+
+    .level-option {
+      flex-shrink: 0;
+      width: clamp(200px, 45vw, 300px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(15px, 4vw, 20px);
+      border-radius: 15px;
+      border: 3px solid transparent;
+      transition: all 0.3s ease-in-out;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    .level-option.active-level {
+      border-color: #ff33cc;
+      box-shadow: 0 0 20px #ff33cc, 0 0 40px rgba(255, 51, 204, 0.5);
+    }
+
+    .grid-size {
+      font-size: clamp(1.8em, 4vw, 2.5em);
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 0 10px white;
+      margin-bottom: 20px;
+    }
+
+    .grid-preview {
+        display: grid;
+        gap: 5px;
+        width: clamp(120px, 30vw, 150px);
+        height: clamp(120px, 30vw, 150px);
+        background: rgba(255, 255, 255, 0.05);
+        padding: 5px;
+        border-radius: 8px;
+        box-shadow: inset 0 0 10px rgba(0, 204, 255, 0.5);
+    }
+
+    .three-by-three {
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+    .six-by-six {
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+    }
+    .ten-by-ten {
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+    }
+
+    .preview-cell {
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 4px;
+        transition: background-color 0.3s ease;
+    }
+
+    .level-arrow {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    .level-arrow img {
+      width: clamp(30px, 6vw, 40px);
+      height: clamp(30px, 6vw, 40px);
+      filter: drop-shadow(0 0 8px #ff33cc) drop-shadow(0 0 15px #ff33cc);
+      transition: transform 0.3s ease;
+    }
+
+    .level-arrow:hover img {
+        transform: scale(1.1);
+    }
+
+    .dot-navigation {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+    }
+
+    .nav-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        transition: background-color 0.3s ease;
+    }
+
+    .nav-dot.active-dot {
+        background: #ff33cc;
+        box-shadow: 0 0 10px #ff33cc;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash-screen"></div>
+
+  <div id="sound-toggle-button" class="sound-toggle-button">
+    <img id="sound-icon" src="assets/sound_on.png" alt="Sound On/Off">
+  </div>
+
+  <div id="global-back-button" class="back-button">
+      <img src="assets/back.png" alt="Back Button">
+  </div>
+
+  <div id="main-menu-screen" class="screen active">
+    <div class="title">Tic Tac Toe <br />Glow </div>
+    <div class="decor">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="cross">×</span>
+      <span class="dot"></span>
+      <span class="cross">×</span>
+    </div>
+    <div class="play-mode">Choose your Play Mode</div>
+    <button class="button button-ai" data-mode="AI">With AI</button>
+    <button class="button button-friend" data-mode="FRIEND">With a Friend</button>
+  </div>
+
+  <div id="pick-side-screen" class="screen">
+    <div class="title">Tic Tac Toe <br />GLOW</div>
+    <div class="pick-title">Pick your Side</div>
+    <div class="pick-icons">
+      <div class="pick-icon circle" data-side="O">O</div>
+      <div class="pick-icon crossx" data-side="X">X</div>
+    </div>
+    <button class="button button-continue" id="pick-side-continue">Continue</button>
+  </div>
+
+  <div id="select-level-screen" class="screen">
+    <div class="pick-title">SELECT LEVEL</div>
+    <div class="level-selection">
+      <button class="level-arrow level-arrow-left">
+        <img src="assets/arrow_left.png" alt="Previous" />
+      </button>
+      <div class="level-options-container">
+        <div class="level-options">
+          <div class="level-option active-level" data-grid-size="3">
+            <span class="grid-size">3x3</span>
+            <div class="grid-preview three-by-three">
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+              <div class="preview-cell"></div>
+            </div>
+          </div>
+          <div class="level-option" data-grid-size="6">
+            <span class="grid-size">6x6</span>
+            <div class="grid-preview six-by-six">
+                <script>
+                    document.querySelector('#select-level-screen [data-grid-size="6"] .grid-preview').innerHTML = Array(36).fill('<div class="preview-cell"></div>').join('');
+                </script>
+            </div>
+          </div>
+          <div class="level-option" data-grid-size="10">
+            <span class="grid-size">10x10</span>
+            <div class="grid-preview ten-by-ten">
+                <script>
+                    document.querySelector('#select-level-screen [data-grid-size="10"] .grid-preview').innerHTML = Array(100).fill('<div class="preview-cell"></div>').join('');
+                </script>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="level-arrow level-arrow-right">
+        <img src="assets/arrow_right.png" alt="Next" />
+      </button>
+    </div>
+    <div class="dot-navigation">
+      <span class="nav-dot active-dot"></span>
+      <span class="nav-dot"></span>
+      <span class="nav-dot"></span>
+    </div>
+    <button class="button button-continue" id="level-continue">Continue</button>
+  </div>
+
+
+  <div id="game-board-screen" class="screen">
+    <div class="player-score">
+      <div id="player-o-indicator" class="player-indicator">O</div>
+      <div class="vs-text">VS</div>
+      <div id="player-x-indicator" class="player-indicator">X</div>
+    </div>
+    <div id="turn-indicator" class="turn-indicator"></div>
+
+    <div class="game-board-container">
+      <div class="game-board">
+      </div>
+    </div>
+    
+
+    <div class="game-buttons">
+      <button class="button button-game button-play-again">Play Again</button>
+    </div>
+  </div>
+
+  <div id="result-screen" class="screen">
+      <div id="result-message"></div>
+      <div class="result-buttons">
+        <button class="button button-game button-play-again">Play Again</button>
+        <button class="button button-game" id="back-to-main-menu">Back to Main Menu</button>
+      </div>
+  </div>
+
+  <script>
+    // --- DOM Elements ---
+    const DOM = {
+        mainMenuScreen: document.getElementById('main-menu-screen'),
+        pickSideScreen: document.getElementById('pick-side-screen'),
+        selectLevelScreen: document.getElementById('select-level-screen'),
+        gameBoardScreen: document.getElementById('game-board-screen'),
+        resultScreen: document.getElementById('result-screen'),
+
+        playModeButtons: document.querySelectorAll('#main-menu-screen .button'),
+        pickSideIcons: document.querySelectorAll('#pick-side-screen .pick-icon'),
+        pickSideContinueButton: document.getElementById('pick-side-continue'),
+
+        playerOIndicator: document.getElementById('player-o-indicator'),
+        playerXIndicator: document.getElementById('player-x-indicator'),
+        turnIndicator: document.getElementById('turn-indicator'),
+        gameBoard: document.querySelector('.game-board'),
+        gameCells: null, // This will be set dynamically
+
+        resultMessage: document.getElementById('result-message'),
+        playAgainButtons: document.querySelectorAll('.button-play-again'),
+        backToMainMenuButton: document.getElementById('back-to-main-menu'),
+        
+        soundToggleButton: document.getElementById('sound-toggle-button'),
+        soundIcon: document.getElementById('sound-icon'),
+        pickSideIconsContainer: document.querySelector('.pick-icons'),
+
+        globalBackButton: document.getElementById('global-back-button'),
+        splashScreen: document.getElementById('splash-screen'),
+
+        // New elements for level selection
+        levelOptions: document.querySelectorAll('.level-option'),
+        levelOptionsContainer: document.querySelector('.level-options'),
+        levelArrows: document.querySelectorAll('.level-arrow'),
+        navDots: document.querySelectorAll('.nav-dot'),
+        levelContinueButton: document.getElementById('level-continue'),
+    };
+
+    // --- Constants ---
+    const PLAY_MODES = {
+        AI: 'AI',
+        FRIEND: 'FRIEND'
+    };
+
+    const PLAYER_SYMBOLS = {
+        X: 'X',
+        O: 'O'
+    };
+    
+    // Updated winning lengths for larger grids
+    const WIN_LENGTH = {
+      3: 3,
+      6: 4,
+      10: 5
+    };
+
+    // --- Sound Manager (Improved) ---
+    const SoundManager = {
+        _isSoundOn: true,
+        winSound: null,
+        drawSound: null,
+        placeSound: null,
+        toggleSound: null,
+        buttonClickSound: null,
+        
+        init: function() {
+            const savedSoundState = localStorage.getItem('ticTacToeSound');
+            if (savedSoundState !== null) {
+                this._isSoundOn = (savedSoundState === 'true');
+            }
+            this.updateIcon();
+        },
+
+        createSounds: function() {
+            if (this.winSound) return; // Prevent re-creation
+            this.winSound = new Audio('assets/win.mp3');
+            this.drawSound = new Audio('assets/draw.mp3');
+            this.placeSound = new Audio('assets/place.mp3');
+            this.toggleSound = new Audio('assets/button.mp3');
+            this.buttonClickSound = new Audio('assets/button.mp3');
+
+            this.setVolume(this._isSoundOn ? 1 : 0);
+        },
+
+        setVolume: function(volume) {
+            if (this.winSound) {
+                this.winSound.volume = volume;
+                this.drawSound.volume = volume;
+                this.placeSound.volume = volume;
+                this.toggleSound.volume = volume;
+                this.buttonClickSound.volume = volume;
+            }
+        },
+
+        get isSoundOn() {
+            return this._isSoundOn;
+        },
+
+        toggle: function() {
+            this._isSoundOn = !this._isSoundOn;
+            localStorage.setItem('ticTacToeSound', this._isSoundOn);
+            this.playToggleSound();
+            this.updateIcon();
+            this.setVolume(this._isSoundOn ? 1 : 0);
+        },
+
+        playSound: function(audioObject) {
+            if (!this._isSoundOn || !audioObject) return;
+            audioObject.currentTime = 0;
+            audioObject.play().catch(e => console.warn("Audio play failed:", e));
+        },
+
+        playWinSound: function() { this.playSound(this.winSound); },
+        playDrawSound: function() { this.playSound(this.drawSound); },
+        playPlaceSound: function() { this.playSound(this.placeSound); },
+        playToggleSound: function() { this.playSound(this.toggleSound); },
+        playButtonClickSound: function() { this.playSound(this.buttonClickSound); },
+
+        updateIcon: function() {
+            if (this._isSoundOn) {
+                DOM.soundIcon.src = 'assets/sound_on.png';
+                DOM.soundIcon.alt = 'Sound On';
+            } else {
+                DOM.soundIcon.src = 'assets/sound_off.png';
+                DOM.soundIcon.alt = 'Sound Off';
+            }
+        }
+    };
+
+    // --- Utility Functions (UIManager) ---
+    const UIManager = {
+        currentLevelIndex: 0,
+        gridSizes: [3, 6, 10],
+
+        transitionScreens(showScreen, hideScreens) {
+            const allScreens = document.querySelectorAll('.screen');
+            allScreens.forEach(screen => screen.classList.remove('active'));
+            setTimeout(() => {
+                showScreen.classList.add('active');
+                this.updateBackButtonVisibility(showScreen);
+            }, 50);
+        },
+
+        updateBackButtonVisibility(currentScreen) {
+            if (currentScreen === DOM.mainMenuScreen) {
+                DOM.globalBackButton.classList.remove('active-button');
+            } else {
+                DOM.globalBackButton.classList.add('active-button');
+            }
+        },
+
+        updateTurnIndicator(currentPlayerSymbol) {
+            DOM.turnIndicator.textContent = `${currentPlayerSymbol}'s Turn`;
+
+            DOM.playerOIndicator.classList.remove('active-player');
+            DOM.playerXIndicator.classList.remove('active-player');
+
+            if (currentPlayerSymbol === PLAYER_SYMBOLS.O) {
+                DOM.playerOIndicator.classList.add('active-player');
+            } else {
+                DOM.playerXIndicator.classList.add('active-player');
+            }
+        },
+
+        renderBoard(boardState) {
+            if (!DOM.gameCells) return; // Check if cells exist before rendering
+            DOM.gameCells.forEach((cell, index) => {
+                cell.textContent = boardState[index];
+                cell.classList.remove('circle-placed', 'cross-placed', 'occupied', 'winning-cell');
+                if (boardState[index] === PLAYER_SYMBOLS.O) {
+                    cell.classList.add('circle-placed', 'occupied');
+                } else if (boardState[index] === PLAYER_SYMBOLS.X) {
+                    cell.classList.add('cross-placed', 'occupied');
+                }
+            });
+        },
+
+        showResult(message) {
+            DOM.resultMessage.textContent = message;
+            this.transitionScreens(DOM.resultScreen, [DOM.gameBoardScreen]);
+        },
+
+        highlightSelectedSide(selectedSide) {
+            DOM.pickSideIcons.forEach(icon => icon.classList.remove('selected'));
+            const selectedIcon = document.querySelector(`.pick-icon[data-side="${selectedSide}"]`);
+            if (selectedIcon) {
+                selectedIcon.classList.add('selected');
+            }
+        },
+
+        resetPickSideSelection() {
+            DOM.pickSideIcons.forEach(icon => icon.classList.remove('selected'));
+        },
+
+        highlightWinningCells(winningCombo) {
+            if (!DOM.gameCells) return;
+            winningCombo.forEach(index => {
+                DOM.gameCells[index].classList.add('winning-cell');
+            });
+        },
+
+        clearWinningHighlights() {
+            if (DOM.gameCells) {
+                DOM.gameCells.forEach(cell => {
+                    cell.classList.remove('winning-cell');
+                });
+            }
+        },
+
+        createBoard(size) {
+            DOM.gameBoard.innerHTML = '';
+            DOM.gameBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            DOM.gameBoard.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+            
+            const fontSizeMapping = {
+                3: '15vmin',
+                6: '8vmin',
+                10: '4.5vmin'
+            };
+
+            for (let i = 0; i < size * size; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.cellIndex = i;
+                cell.style.fontSize = fontSizeMapping[size];
+                DOM.gameBoard.appendChild(cell);
+            }
+            DOM.gameCells = document.querySelectorAll('.cell');
+            DOM.gameCells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+        },
+
+        updateLevelSelection(direction) {
+            const numLevels = UIManager.gridSizes.length;
+            UIManager.currentLevelIndex = (UIManager.currentLevelIndex + direction + numLevels) % numLevels;
+
+            const optionWidth = DOM.levelOptions[0].offsetWidth;
+            const offset = -UIManager.currentLevelIndex * optionWidth;
+            DOM.levelOptionsContainer.style.transform = `translateX(${offset}px)`;
+
+            DOM.levelOptions.forEach(option => option.classList.remove('active-level'));
+            DOM.levelOptions[UIManager.currentLevelIndex].classList.add('active-level');
+
+            DOM.navDots.forEach(dot => dot.classList.remove('active-dot'));
+            DOM.navDots[UIManager.currentLevelIndex].classList.add('active-dot');
+
+            game.gridSize = UIManager.gridSizes[UIManager.currentLevelIndex];
+        }
+    };
+
+    // --- Game Logic Class ---
+    class TicTacToeGame {
+        constructor() {
+            this.gameMode = '';
+            this.humanPlayerSymbol = '';
+            this.aiPlayerSymbol = '';
+            this.currentPlayer = PLAYER_SYMBOLS.X;
+            this.boardState = [];
+            this.gameActive = false;
+            this.aiThinkingTimeout = null;
+            this.currentScreen = DOM.mainMenuScreen;
+            this.gridSize = 3;
+        }
+
+        initializeGame() {
+            const totalCells = this.gridSize * this.gridSize;
+            this.boardState = Array(totalCells).fill('');
+            this.gameActive = true;
+            this.currentPlayer = PLAYER_SYMBOLS.X;
+            UIManager.createBoard(this.gridSize);
+            UIManager.clearWinningHighlights();
+            UIManager.renderBoard(this.boardState);
+            UIManager.updateTurnIndicator(this.currentPlayer);
+
+            if (this.gameMode === PLAY_MODES.AI && this.currentPlayer === this.aiPlayerSymbol) {
+                this.aiThinkingTimeout = setTimeout(() => this.handleAIMove(), 1000);
+            }
+        }
+        
+        makeMove(index, playerSymbol) {
+            if (!this.gameActive || this.boardState[index] !== '' || playerSymbol !== this.currentPlayer) {
+                return false;
+            }
+
+            this.boardState[index] = playerSymbol;
+            UIManager.renderBoard(this.boardState);
+            SoundManager.playPlaceSound();
+
+            const gameResult = this.checkGameStatus(this.boardState);
+
+            if (gameResult.winner) {
+                this.gameActive = false;
+                UIManager.highlightWinningCells(gameResult.winningLine);
+                UIManager.showResult(`${gameResult.winner} Wins!`);
+                SoundManager.playWinSound();
+            } else if (gameResult.draw) {
+                this.gameActive = false;
+                UIManager.showResult("It's a Draw!");
+                SoundManager.playDrawSound();
+            } else {
+                this.currentPlayer = (this.currentPlayer === PLAYER_SYMBOLS.X ? PLAYER_SYMBOLS.O : PLAYER_SYMBOLS.X);
+                UIManager.updateTurnIndicator(this.currentPlayer);
+
+                if (this.gameMode === PLAY_MODES.AI && this.currentPlayer === this.aiPlayerSymbol && this.gameActive) {
+                    this.aiThinkingTimeout = setTimeout(() => this.handleAIMove(), 700);
+                }
+            }
+            return true;
+        }
+
+        checkGameStatus(board) {
+            const size = this.gridSize;
+            const winLength = WIN_LENGTH[size];
+
+            // Check rows and columns
+            for (let i = 0; i < size; i++) {
+                // Check rows
+                for (let j = 0; j <= size - winLength; j++) {
+                    const startIdx = i * size + j;
+                    const symbol = board[startIdx];
+                    if (symbol === '') continue;
+                    
+                    let isWin = true;
+                    const winningLine = [startIdx];
+                    for (let k = 1; k < winLength; k++) {
+                        if (board[startIdx + k] !== symbol) {
+                            isWin = false;
+                            break;
+                        }
+                        winningLine.push(startIdx + k);
+                    }
+                    if (isWin) return { winner: symbol, winningLine };
+                }
+
+                // Check columns
+                for (let j = 0; j <= size - winLength; j++) {
+                    const startIdx = j * size + i;
+                    const symbol = board[startIdx];
+                    if (symbol === '') continue;
+
+                    let isWin = true;
+                    const winningLine = [startIdx];
+                    for (let k = 1; k < winLength; k++) {
+                        if (board[startIdx + k * size] !== symbol) {
+                            isWin = false;
+                            break;
+                        }
+                        winningLine.push(startIdx + k * size);
+                    }
+                    if (isWin) return { winner: symbol, winningLine };
+                }
+            }
+
+            // Check diagonals (top-left to bottom-right)
+            for (let i = 0; i <= size - winLength; i++) {
+                for (let j = 0; j <= size - winLength; j++) {
+                    const startIdx = i * size + j;
+                    const symbol = board[startIdx];
+                    if (symbol === '') continue;
+
+                    let isWin = true;
+                    const winningLine = [startIdx];
+                    for (let k = 1; k < winLength; k++) {
+                        if (board[startIdx + k * size + k] !== symbol) {
+                            isWin = false;
+                            break;
+                        }
+                        winningLine.push(startIdx + k * size + k);
+                    }
+                    if (isWin) return { winner: symbol, winningLine };
+                }
+            }
+            
+            // Check anti-diagonals (top-right to bottom-left)
+            for (let i = 0; i <= size - winLength; i++) {
+                for (let j = winLength - 1; j < size; j++) {
+                    const startIdx = i * size + j;
+                    const symbol = board[startIdx];
+                    if (symbol === '') continue;
+                    
+                    let isWin = true;
+                    const winningLine = [startIdx];
+                    for (let k = 1; k < winLength; k++) {
+                        if (board[startIdx + k * size - k] !== symbol) {
+                            isWin = false;
+                            break;
+                        }
+                        winningLine.push(startIdx + k * size - k);
+                    }
+                    if (isWin) return { winner: symbol, winningLine };
+                }
+            }
+            
+            if (!board.includes('')) {
+                return { winner: null, draw: true, winningLine: null };
+            }
+
+            return { winner: null, draw: false, winningLine: null };
+        }
+
+        handleAIMove() {
+            if (!this.gameActive || this.currentPlayer !== this.aiPlayerSymbol) {
+                return;
+            }
+            
+            const bestMove = this.findBestMove();
+            if (bestMove !== null) {
+                this.makeMove(bestMove, this.aiPlayerSymbol);
+            }
+        }
+        
+        findBestMove() {
+            const size = this.gridSize;
+            const winLength = WIN_LENGTH[size];
+            const emptySpots = this.boardState.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+            
+            if (size === 3) {
+                 let bestScore = -Infinity;
+                 let bestMove = null;
+                 for (const spot of emptySpots) {
+                     this.boardState[spot] = this.aiPlayerSymbol;
+                     let score = this.minimax(this.boardState, 0, false);
+                     this.boardState[spot] = '';
+                     if (score > bestScore) {
+                         bestScore = score;
+                         bestMove = spot;
+                     }
+                 }
+                 return bestMove;
+            }
+            
+            // For larger grids, use a simplified strategic AI
+            
+            // 1. Check for a winning move for the AI
+            for (const spot of emptySpots) {
+                this.boardState[spot] = this.aiPlayerSymbol;
+                if (this.checkGameStatus(this.boardState).winner === this.aiPlayerSymbol) {
+                    this.boardState[spot] = '';
+                    return spot;
+                }
+                this.boardState[spot] = '';
+            }
+            
+            // 2. Check for a blocking move for the human player
+            for (const spot of emptySpots) {
+                this.boardState[spot] = this.humanPlayerSymbol;
+                if (this.checkGameStatus(this.boardState).winner === this.humanPlayerSymbol) {
+                    this.boardState[spot] = '';
+                    return spot;
+                }
+                this.boardState[spot] = '';
+            }
+            
+            // 3. Find a move to create a line of (winLength - 1) for AI
+            const aiOpportunity = this.findOpportunity(this.aiPlayerSymbol, winLength - 1);
+            if (aiOpportunity !== null) {
+                return aiOpportunity;
+            }
+
+            // 4. Find a move to block opponent's line of (winLength - 1)
+            const blockOpportunity = this.findOpportunity(this.humanPlayerSymbol, winLength - 1);
+            if (blockOpportunity !== null) {
+                return blockOpportunity;
+            }
+
+            // 5. Find a move to create a line of (winLength - 2) for AI
+            const aiOpportunityTwo = this.findOpportunity(this.aiPlayerSymbol, winLength - 2);
+            if (aiOpportunityTwo !== null) {
+                return aiOpportunityTwo;
+            }
+
+            // 6. Find a move to block opponent's line of (winLength - 2)
+            const blockOpportunityTwo = this.findOpportunity(this.humanPlayerSymbol, winLength - 2);
+            if (blockOpportunityTwo !== null) {
+                return blockOpportunityTwo;
+            }
+            
+            // 7. Take center if available
+            const center = Math.floor(size * size / 2);
+            if (emptySpots.includes(center)) {
+                return center;
+            }
+            
+            // 8. Take a random corner if available
+            const corners = [0, size - 1, size * (size - 1), size * size - 1];
+            const availableCorners = corners.filter(c => emptySpots.includes(c));
+            if (availableCorners.length > 0) {
+                return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+            }
+            
+            // 9. Take a random empty spot
+            return emptySpots[Math.floor(Math.random() * emptySpots.length)];
+        }
+        
+        findOpportunity(player, length) {
+            const size = this.gridSize;
+            const emptySpots = this.boardState.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+
+            const checkLine = (line) => {
+                let count = 0;
+                let emptySpot = null;
+                let opponentPresent = false;
+                for(let i = 0; i < line.length; i++) {
+                    const index = line[i];
+                    const symbol = this.boardState[index];
+
+                    if (symbol === player) {
+                        count++;
+                    } else if (symbol === '') {
+                        emptySpot = index;
+                    } else {
+                        opponentPresent = true;
+                        break;
+                    }
+                }
+                if (count === length && emptySpot !== null && !opponentPresent) {
+                    return emptySpot;
+                }
+                return null;
+            }
+
+            // Check all possible lines (horizontal, vertical, diagonal)
+            // Rows
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j <= size - (length + 1); j++) {
+                    const row = Array.from({length: length + 1}, (_, k) => i * size + j + k);
+                    const spot = checkLine(row);
+                    if (spot !== null) return spot;
+                }
+            }
+
+            // Columns
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j <= size - (length + 1); j++) {
+                    const col = Array.from({length: length + 1}, (_, k) => (j + k) * size + i);
+                    const spot = checkLine(col);
+                    if (spot !== null) return spot;
+                }
+            }
+
+            // Diagonals (top-left to bottom-right)
+            for (let i = 0; i <= size - (length + 1); i++) {
+                for (let j = 0; j <= size - (length + 1); j++) {
+                    const diag = Array.from({length: length + 1}, (_, k) => (i + k) * size + (j + k));
+                    const spot = checkLine(diag);
+                    if (spot !== null) return spot;
+                }
+            }
+            
+            // Diagonals (top-right to bottom-left)
+            for (let i = 0; i <= size - (length + 1); i++) {
+                for (let j = length; j < size; j++) {
+                    const antiDiag = Array.from({length: length + 1}, (_, k) => (i + k) * size + (j - k));
+                    const spot = checkLine(antiDiag);
+                    if (spot !== null) return spot;
+                }
+            }
+
+            return null;
+        }
+
+        minimax(board, depth, isMaximizing) {
+            const scores = {
+                [this.aiPlayerSymbol]: 1,
+                [this.humanPlayerSymbol]: -1,
+                draw: 0
+            };
+            
+            const gameResult = this.checkGameStatus(board);
+            if (gameResult.winner) {
+                return scores[gameResult.winner];
+            }
+            if (gameResult.draw) {
+                return scores.draw;
+            }
+            
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                const emptySpots = board.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+                for (const spot of emptySpots) {
+                    board[spot] = this.aiPlayerSymbol;
+                    let score = this.minimax(board, depth + 1, false);
+                    board[spot] = '';
+                    bestScore = Math.max(score, bestScore);
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                const emptySpots = board.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+                for (const spot of emptySpots) {
+                    board[spot] = this.humanPlayerSymbol;
+                    let score = this.minimax(board, depth + 1, true);
+                    board[spot] = '';
+                    bestScore = Math.min(score, bestScore);
+                }
+                return bestScore;
+            }
+        }
+
+        resetFullGame() {
+            this.gameMode = '';
+            this.humanPlayerSymbol = '';
+            this.aiPlayerSymbol = '';
+            this.gameActive = false;
+            this.boardState = [];
+            this.gridSize = 3;
+            if (this.aiThinkingTimeout) {
+                clearTimeout(this.aiThinkingTimeout);
+                this.aiThinkingTimeout = null;
+            }
+            UIManager.resetPickSideSelection();
+            UIManager.clearWinningHighlights();
+            DOM.gameBoard.innerHTML = '';
+        }
+
+        resetGameBoard() {
+            this.boardState = Array(this.gridSize * this.gridSize).fill('');
+            this.gameActive = true;
+            this.currentPlayer = PLAYER_SYMBOLS.X;
+            if (this.aiThinkingTimeout) {
+                clearTimeout(this.aiThinkingTimeout);
+                this.aiThinkingTimeout = null;
+            }
+            UIManager.renderBoard(this.boardState);
+            UIManager.clearWinningHighlights();
+            UIManager.updateTurnIndicator(this.currentPlayer);
+
+            if (this.gameMode === PLAY_MODES.AI && this.currentPlayer === this.aiPlayerSymbol) {
+                this.aiThinkingTimeout = setTimeout(() => this.handleAIMove(), 700);
+            }
+        }
+
+        setGameMode(mode) {
+            this.gameMode = mode;
+        }
+
+        setHumanPlayerSymbol(symbol) {
+            this.humanPlayerSymbol = symbol;
+            this.aiPlayerSymbol = (symbol === PLAYER_SYMBOLS.X ? PLAYER_SYMBOLS.O : PLAYER_SYMBOLS.X);
+        }
+    }
+
+    // --- Event Handlers ---
+    const game = new TicTacToeGame();
+
+    function handlePlayModeSelect(event) {
+        SoundManager.playButtonClickSound(); // Play a sound for the button click
+        game.setGameMode(event.target.dataset.mode);
+        game.humanPlayerSymbol = '';
+        game.aiPlayerSymbol = '';
+        UIManager.resetPickSideSelection();
+        UIManager.transitionScreens(DOM.pickSideScreen, [DOM.mainMenuScreen]);
+        game.currentScreen = DOM.pickSideScreen;
+    }
+
+    function handlePickSideSelect(event) {
+        const clickedIcon = event.target.closest('.pick-icon');
+        if (!clickedIcon) return;
+        SoundManager.playButtonClickSound();
+        game.setHumanPlayerSymbol(clickedIcon.dataset.side);
+        UIManager.highlightSelectedSide(game.humanPlayerSymbol);
+    }
+
+    function handlePickSideContinue() {
+        SoundManager.playButtonClickSound();
+        if (!game.humanPlayerSymbol) {
+            alert('Please pick your side (O or X) before continuing!');
+            return;
+        }
+        UIManager.transitionScreens(DOM.selectLevelScreen, [DOM.pickSideScreen]);
+        game.currentScreen = DOM.selectLevelScreen;
+        UIManager.updateLevelSelection(0);
+    }
+    
+    function handleLevelSelectContinue() {
+        SoundManager.playButtonClickSound();
+        UIManager.transitionScreens(DOM.gameBoardScreen, [DOM.selectLevelScreen]);
+        game.currentScreen = DOM.gameBoardScreen;
+        game.initializeGame();
+    }
+
+    function handleCellClick(event) {
+        const clickedCellIndex = parseInt(event.target.dataset.cellIndex);
+        if (game.gameMode === PLAY_MODES.AI && game.currentPlayer === game.aiPlayerSymbol) {
+            return;
+        }
+        game.makeMove(clickedCellIndex, game.currentPlayer);
+    }
+
+    function handlePlayAgain() {
+        SoundManager.playButtonClickSound();
+        UIManager.transitionScreens(DOM.gameBoardScreen, [DOM.resultScreen]);
+        game.currentScreen = DOM.gameBoardScreen;
+        game.resetGameBoard();
+    }
+
+    function handleSoundToggle() {
+        SoundManager.toggle();
+    }
+
+    function handleGlobalBack() {
+        SoundManager.playButtonClickSound();
+        if (game.currentScreen === DOM.pickSideScreen) {
+            game.resetFullGame();
+            UIManager.transitionScreens(DOM.mainMenuScreen, [DOM.pickSideScreen]);
+            game.currentScreen = DOM.mainMenuScreen;
+        } else if (game.currentScreen === DOM.selectLevelScreen) {
+            UIManager.transitionScreens(DOM.pickSideScreen, [DOM.selectLevelScreen]);
+            game.currentScreen = DOM.pickSideScreen;
+            if (game.humanPlayerSymbol) {
+                 UIManager.highlightSelectedSide(game.humanPlayerSymbol);
+            }
+        } else if (game.currentScreen === DOM.gameBoardScreen) {
+            game.resetGameBoard();
+            UIManager.transitionScreens(DOM.selectLevelScreen, [DOM.gameBoardScreen]);
+            game.currentScreen = DOM.selectLevelScreen;
+        } else if (game.currentScreen === DOM.resultScreen) {
+            UIManager.transitionScreens(DOM.gameBoardScreen, [DOM.resultScreen]);
+            game.currentScreen = DOM.gameBoardScreen;
+            game.resetGameBoard();
+        }
+    }
+    
+    function handleBackToMainMenu() {
+      SoundManager.playButtonClickSound();
+      game.resetFullGame();
+      UIManager.transitionScreens(DOM.mainMenuScreen, [DOM.resultScreen]);
+      game.currentScreen = DOM.mainMenuScreen;
+    }
+
+    // --- Event Listeners Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const splashScreen = DOM.splashScreen;
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                splashScreen.classList.add('fade-out');
+            }, 500);
+        });
+
+        SoundManager.init();
+        
+        DOM.mainMenuScreen.classList.add('active');
+        UIManager.updateBackButtonVisibility(DOM.mainMenuScreen);
+
+        document.body.addEventListener('click', () => {
+             SoundManager.createSounds();
+        }, { once: true });
+
+
+        DOM.playModeButtons.forEach(button => {
+            button.addEventListener('click', handlePlayModeSelect);
+        });
+
+        DOM.pickSideIconsContainer.addEventListener('click', handlePickSideSelect);
+        DOM.pickSideContinueButton.addEventListener('click', handlePickSideContinue);
+        DOM.levelContinueButton.addEventListener('click', handleLevelSelectContinue);
+
+        DOM.levelArrows.forEach(arrow => {
+            arrow.addEventListener('click', (e) => {
+                const direction = e.target.closest('.level-arrow-left') ? -1 : 1;
+                UIManager.updateLevelSelection(direction);
+                SoundManager.playButtonClickSound();
+            });
+        });
+        
+        DOM.levelOptions.forEach(option => {
+            option.addEventListener('click', (e) => {
+                const selectedSize = parseInt(e.currentTarget.dataset.gridSize);
+                const newIndex = UIManager.gridSizes.indexOf(selectedSize);
+                if (newIndex !== -1) {
+                    UIManager.updateLevelSelection(newIndex - UIManager.currentLevelIndex);
+                }
+                SoundManager.playButtonClickSound();
+            });
+        });
+
+        DOM.playAgainButtons.forEach(button => {
+            button.addEventListener('click', handlePlayAgain);
+        });
+        
+        DOM.backToMainMenuButton.addEventListener('click', handleBackToMainMenu);
+
+        DOM.soundToggleButton.addEventListener('click', handleSoundToggle);
+        DOM.globalBackButton.addEventListener('click', handleGlobalBack);
+    });
+  </script>
+</body>
+</html>
